@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>สามก๊ก: ศึกชิงบัลลังก์</title>
+<meta name="claude:search" content="เกมการ์ดสามก๊กแบบบทบาทลับ 4-10 คน เล่นกับบอทบนเว็บ ผู้เล่นเป็นจักรพรรดิ ขุนนางภักดี กบฏ หรือไส้ศึก ใช้การ์ดฟัน ปัด ยา กลยุทธ์ และยุทธภัณฑ์ Three Kingdoms hidden-role card game.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Sarabun","Leelawadee UI",Tahoma,sans-serif;background:#1b1410;color:#f3e9d8}
+button{font:inherit;cursor:pointer;border:1px solid #c9a45c;background:#5a1f16;color:#fbe9c6;border-radius:6px;padding:6px 14px;margin:2px}
+button:disabled{opacity:.4;cursor:default}button.on{background:#c9a45c;color:#2a1a10}
+#app{display:grid;grid-template-columns:1fr 280px;height:100vh}
+#card-effect-layer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#main{display:flex;flex-direction:column;overflow:hidden}
+#board{display:grid;grid-template-columns:minmax(0,1fr) clamp(105px,20%,160px);flex:1;min-height:0}
+.counter-panel{display:grid;grid-template-columns:35px 1fr auto;align-items:center;gap:8px;margin:8px 8px 0;padding:6px 9px;background:#35281c;border:1px solid #a4814c;border-radius:7px;font-size:14px}
+.counter-panel[hidden]{display:none}
+.counter-panel img{width:35px;height:44px;object-fit:contain;border-radius:3px}
+.counter-panel[data-cancelled="true"]{border-color:#b47169}
+.counter-status{font-size:12px;color:#e5c998}
+.counter-clock{font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap;color:#ffd54f}
+#card-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 8px 0}
+#card-actions[hidden]{display:none}
+.harvest-panel{margin:6px 8px 0;padding:6px 8px;border:1px solid #a4814c;border-radius:7px;background:#30241a}
+.harvest-panel[hidden]{display:none}
+.harvest-heading{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 8px;color:#fbe9c6;font-size:13px}
+#harvest-cards{display:flex;gap:5px;overflow-x:auto;padding:4px 1px 2px}
+.harvest-card{display:grid;justify-items:center;align-content:start;flex:0 0 77px;gap:3px;padding:3px;margin:0;border:1px solid #8c6c43;border-radius:5px;background:#211811;color:#f3e9d8;font-size:11px;line-height:1.25;text-align:center}
+.harvest-card img{width:100%;height:58px;object-fit:contain}
+button.harvest-card:hover,button.harvest-card:focus-visible{outline:2px solid #ffd54f;outline-offset:-2px}
+.card-action{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:6px;min-width:0;padding:4px;border:1px solid #997342;border-radius:6px;background:#30241a;font-size:12px;line-height:1.25;animation:card-action-in .24s ease-out}
+.card-action:first-child{border-color:#e3b866}
+.card-action[data-kind="dodge"]{border-color:#87baed}
+.card-action[data-kind="heal"]{border-color:#92dc99}
+.card-action img{width:34px;height:43px;object-fit:contain;border-radius:3px;background:#211811}
+.card-action strong{display:block;color:#fbe9c6}
+@keyframes card-action-in{from{opacity:.25;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.card-action{animation:none}}
+#seats{flex:1;display:flex;flex-wrap:wrap;gap:8px;padding:10px;align-content:flex-start;overflow:auto}
+.seat{width:170px;background:#2c211a;border:2px solid #4a3a2c;border-radius:8px;padding:6px;position:relative;font-size:13px;cursor:pointer}
+.seat.cur{border-color:#ffd54f;box-shadow:0 0 10px #ffd54f88}.seat.dead{opacity:.4;filter:grayscale(1)}
+.seat.tg{border-color:#ff5252;cursor:pointer;box-shadow:0 0 12px #ff5252}.seat.me{background:#3a2a1e}
+.seat.heal-target{border-color:#92dc99;box-shadow:0 0 9px #6ac875}
+.heal-seat-button,.medicine-button,.medicine-controls button{background:#254b30;border-color:#92dc99}
+.heal-seat-button{font-size:12px;padding:3px 8px}
+.medicine-controls{display:flex;align-items:center;gap:5px;color:#b7ebbe}
+.role{display:inline-block;padding:1px 8px;border-radius:10px;color:#fff;font-weight:bold;font-size:12px}
+.hn{font-weight:bold;font-size:15px;margin-top:3px}.kd{color:#c9b08a;font-size:12px}.hp{color:#ff5252;letter-spacing:1px}
+.seat-hero{display:flex;align-items:start;justify-content:space-between;gap:4px}
+.hero-info{flex:none;padding:2px 5px;margin:2px 0;font-size:11px;line-height:1.5;background:#382819}
+.seat-cards{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.seat-card{position:relative;display:block;width:35px;height:48px;padding:1px;border:1px solid #b99654;border-radius:4px;background:#211811}
+button.seat-card{margin:0}
+button.seat-card:hover,button.seat-card:focus-visible{outline:2px solid #ffd54f;outline-offset:1px}
+.seat-card.attached{border-color:#bc8ada}
+.seat-card img{display:block;width:100%;height:100%;object-fit:contain;border-radius:2px}
+.seat-card-rank{position:absolute;right:1px;top:1px;padding:0 1px;border-radius:2px;background:#fff2cf;color:#2a1a10;font-size:9px;font-weight:bold;line-height:1.25}
+.seat-card-rank.red{color:#a91e1e}
+#bar{padding:6px 10px;background:#2a1d15;border-top:1px solid #4a3a2c;min-height:46px}
+#msg{color:#ffd54f;font-weight:bold;margin-right:8px}
+#hand{display:flex;gap:6px;padding:8px 10px 12px;overflow-x:auto;background:#241912;min-height:150px}
+.card{display:flex;flex-direction:column;align-items:stretch;flex:0 0 105px;height:146px;margin:0;border-radius:8px;padding:3px;color:#2a1a10;position:relative;cursor:pointer;border:2px solid #0000;transition:transform .1s}
+.card-art{display:block;min-height:0;width:100%;flex:1;object-fit:contain;background:#231b17;border-radius:4px}
+.card:hover{transform:translateY(-4px)}.card.ok{border-color:#4caf50;box-shadow:0 0 8px #4caf50}.card.dim{opacity:.45}
+.card.pick{border-color:#ffd54f;transform:translateY(-10px)}
+.t-basic{background:#f6ead0}.t-trick{background:#e3d4f2}.t-delay{background:#d0c4e0}
+.t-weapon,.t-armor,.t-hdef,.t-hoff{background:#e8d2a6}
+.cs{position:absolute;top:5px;right:5px;padding:1px 4px;border-radius:4px;background:#fff2cf;color:#2a1a10;font-weight:bold;font-size:13px}.cs.r{color:#c62828}
+.cn{display:block;text-align:center;font-weight:bold;font-size:13px;line-height:1.3;padding:2px 0}
+#side{background:#140e0b;border-left:1px solid #4a3a2c;display:flex;flex-direction:column;min-height:0}
+#me{padding:8px;font-size:13px;border-bottom:1px solid #4a3a2c}
+#effect-sound{align-self:flex-start;margin:6px 8px 0;padding:3px 8px;font-size:12px;background:#382819}
+#effect-sound[aria-pressed="false"]{border-color:#796649;color:#c9b08a}
+.own-skill-heading{margin:8px 0 0;color:#ffd54f;font-size:13px}
+.skill-list{list-style:none;margin:5px 0 8px;padding:0;display:grid;gap:5px}
+.skill-list li{background:#2c211a;border-left:2px solid #c9a45c;border-radius:4px;padding:5px 7px;line-height:1.45}
+.skill-list strong{display:block;color:#fbe9c6}
+#discard-pile{align-self:start;margin:8px 8px 0 0;padding:8px;background:#2c211a;border:1px solid #705337;border-radius:8px}
+.discard-heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:3px}
+.discard-heading h2{margin:0;color:#ffd54f;font-size:14px}
+#discard-latest{display:grid;justify-items:center;gap:5px;margin-top:6px;font-size:13px;text-align:center}
+#discard-latest img{width:min(100%,88px);height:clamp(75px,14vh,118px);object-fit:contain;border-radius:4px;background:#211811}
+#discard-latest p{margin:3px 0}
+.discard-rank{display:inline-block;padding:1px 4px;border-radius:4px;background:#fff2cf;color:#2a1a10;font-weight:bold}
+.discard-rank.red{color:#a91e1e}
+#log-panel{min-height:0}#log-panel summary{padding:8px;cursor:pointer;color:#fbe9c6}
+#log{max-height:38vh;overflow:auto;padding:0 8px 8px;font-size:12px;line-height:1.5}#log .turn{color:#ffd54f;margin-top:4px}
+#setup,#over,#rules{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:9}
+.box{background:#2c211a;border:2px solid #c9a45c;border-radius:12px;padding:20px;max-width:640px;max-height:90vh;overflow:auto}
+.info-dialog{width:min(460px,calc(100% - 24px));color:#f3e9d8}
+.info-dialog::backdrop{background:#000a}
+.info-dialog form{display:flex;justify-content:flex-end;margin-top:8px}
+.equipment-info{display:grid;grid-template-columns:minmax(80px,112px) minmax(0,1fr);align-items:start;gap:12px}
+#equipment-art{width:100%;max-height:156px;object-fit:contain;border-radius:5px;background:#211811}
+#equipment-effect{margin:6px 0;line-height:1.45}
+.hero-portrait{width:100%;height:68px;object-fit:cover;object-position:center 32%;border-radius:4px;background:#211811;margin-top:4px}
+.hero .hero-portrait{height:136px}
+.general-dialog{width:min(880px,calc(100% - 24px));max-width:none;color:#f3e9d8}
+.general-dialog::backdrop{background:#000a}
+.general-dialog-header,.general-filters{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.general-dialog-header h1{margin:0}
+#general-gallery-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(107px,1fr));gap:7px;margin-top:10px}
+.general-gallery-card{display:grid;gap:3px;align-content:start;justify-items:center;margin:0;padding:4px;background:#211811;text-align:center}
+.general-gallery-card img{width:100%;aspect-ratio:3/4;object-fit:contain;border-radius:4px}
+.general-card-content{display:grid;grid-template-columns:minmax(145px,240px) minmax(0,1fr);gap:14px;margin-top:10px}
+#general-card-art{width:100%;height:auto;border-radius:5px}
+#general-card-skills h3{margin:8px 0 4px;color:#ffd54f;font-size:15px}
+#general-card-skills p{margin:3px 0 10px;line-height:1.5}
+@media(max-width:530px){.general-card-content{grid-template-columns:1fr}#general-card-art{max-width:220px;justify-self:center}}
+#setupBox:has(.pick3){width:min(640px,calc(100% - 24px))}
+.pick3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:10px}
+.hero{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:0;padding:10px;text-align:left;background:#2c211a}
+.hero[aria-pressed="true"]{border-color:#ffd54f;background:#47321e;box-shadow:inset 0 0 0 1px #ffd54f}
+.hero .skill{color:#f3e9d8}.skill{margin:5px 0;line-height:1.45}
+.faction{font-weight:bold;color:#c9b08a}
+.faction[data-faction="วุย"]{color:#90c2ff}.faction[data-faction="จ๊ก"]{color:#a1dba6}
+.faction[data-faction="ง่อ"]{color:#ffaaa2}.faction[data-faction="อิสระ"]{color:#d0c6dc}
+.hero:hover{background:#5a1f16}h1{margin:0 0 10px;color:#ffd54f}
+@media(max-width:800px){#app{grid-template-columns:1fr;grid-template-rows:minmax(220px,1fr) auto;height:100dvh}#side{max-height:46dvh;overflow:auto}#log{max-height:22vh}}
+</style></head><body>
+<div id="app"><div id="main"><section id="counter-panel" class="counter-panel" aria-label="ผลการ์ดอุบาย" hidden></section><div id="card-actions" role="log" aria-label="แอ็กชันการ์ดล่าสุด" hidden></div>
+<section id="harvest-panel" class="harvest-panel" aria-labelledby="harvest-title" hidden><div class="harvest-heading"><strong id="harvest-title">เก็บเกี่ยวยุ้งฉาง</strong><span id="harvest-turn" role="status"></span></div><div id="harvest-cards"></div></section>
+<div id="board"><div id="seats"></div>
+<section id="discard-pile" aria-labelledby="discard-title">
+<div class="discard-heading"><h2 id="discard-title">กองทิ้ง</h2><span id="discard-count" class="kd">0 ใบ</span></div>
+<div id="discard-latest" aria-live="polite"></div>
+</section></div><div id="bar"></div><div id="hand"></div></div>
+<div id="side"><div id="me"></div><button type="button" id="effect-sound" aria-pressed="true">เสียงเอฟเฟกต์ เปิด</button><details id="log-panel" ontoggle="if(this.open){const log=document.querySelector('#log');log.scrollTop=log.scrollHeight}">
+<summary>บันทึกเกม</summary><div id="log"></div></details></div></div>
+<canvas id="card-effect-layer" aria-hidden="true"></canvas>
+<div id="setup"><div class="box" id="setupBox"></div></div>
+<div id="rules" style="display:none" onclick="this.style.display='none'"><div class="box">
+<h1>กติกาย่อ</h1>
+<p><b>บทบาท (ลับ ยกเว้นจักรพรรดิ):</b> <span class="role" style="background:#d32f2f">จักรพรรดิ</span> + <span class="role" style="background:#e0b000">ภักดี</span> ชนะเมื่อกบฏและไส้ศึกตายหมด ·
+<span class="role" style="background:#2e9d4a">กบฏ</span> ชนะเมื่อจักรพรรดิตาย · <span class="role" style="background:#1e88e5">ไส้ศึก</span> ต้องเป็นคนสุดท้ายที่รอด</p>
+<p><b>เทิร์น:</b> ตัดสิน → จั่ว 2 → เล่นการ์ด → ทิ้งจนเหลือไม่เกินเลือด → จบ</p>
+<p><b>ตี</b> ได้ 1 ครั้งต่อเทิร์น เฉพาะคนในระยะ (ระยะอาวุธ, ไม่มีอาวุธ = 1). ระยะ = จำนวนที่นั่งที่ใกล้สุด ±ม้า</p>
+<p>ใช้ยาในหรือนอกเทิร์นกับตัวเองหรือผู้เล่นคนอื่นที่เลือดไม่เต็ม รวมถึงคนใกล้ตาย ฆ่ากบฏได้จั่ว 3 · จักรพรรดิฆ่าภักดีต้องทิ้งการ์ดทั้งหมด</p>
+<p>เลือกการ์ดในมือ → ถ้าต้องมีเป้าหมาย ให้คลิกที่นั่งที่เรืองแดง</p><p style="color:#c9b08a">(คลิกเพื่อปิด)</p></div></div>
+<div id="over" style="display:none"><div class="box" id="overBox"></div></div>
+<dialog id="hero-details" class="box info-dialog" aria-labelledby="hero-detail-title">
+<h1 id="hero-detail-title"></h1><p id="hero-detail-meta" class="kd"></p><div id="hero-detail-skills"></div><button id="hero-source-card" type="button" hidden>ดูการ์ดและคำแปล</button>
+<form method="dialog"><button autofocus>ปิด</button></form>
+</dialog>
+<dialog id="equipment-details" class="box info-dialog" aria-labelledby="equipment-title" aria-describedby="equipment-effect">
+<div class="equipment-info"><img id="equipment-art" alt=""><div><h1 id="equipment-title"></h1><p id="equipment-meta" class="kd"></p><p id="equipment-effect"></p></div></div>
+<form method="dialog"><button autofocus>ปิด</button></form>
+</dialog>
+<dialog id="general-gallery" class="box general-dialog" aria-labelledby="general-gallery-title">
+<header class="general-dialog-header"><h1 id="general-gallery-title">คลังการ์ดขุนพล</h1><form method="dialog"><button>ปิด</button></form></header>
+<div class="general-filters"><label>ชื่ออังกฤษ <input id="general-search" type="search"></label>
+<label>ก๊ก <select id="general-kingdom"><option value="">ทั้งหมด</option><option>Wei</option><option>Shu</option><option>Wu</option><option>Qun</option></select></label><span id="general-result-count"></span></div>
+<div id="general-gallery-list"></div>
+</dialog>
+<dialog id="general-card" class="box general-dialog" aria-labelledby="general-card-name">
+<header class="general-dialog-header"><h1 id="general-card-name"></h1><form method="dialog"><button>ปิด</button></form></header>
+<p id="general-card-version" class="kd"></p>
+<div class="general-card-content"><img id="general-card-art" alt=""><div><h2>คำแปลสกิลจากภาพ</h2><p class="kd">ใช้สำหรับอ่านการ์ดต้นฉบับ สกิลที่ใช้เล่นดูที่หน้าขุนพลใน WAROFTHREE</p><div id="general-card-skills"></div></div></div>
+</dialog>
+<script defer src="generals.js"></script>
+<script defer src="game.js"></script>
+<script defer src="card-effects.js"></script>
+<script defer src="client.js"></script>
+<script defer src="general-gallery.js"></script>
+<script defer src="online.js"></script>
+</body></html>
