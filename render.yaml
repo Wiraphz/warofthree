@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: warofthree
+    runtime: node
+    region: singapore
+    plan: free
+    autoDeployTrigger: off
+    buildCommand: node --check server.js
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: '>=24.0.0 <25.0.0'
+      - key: WAROFTHREE_HOST
+        value: 0.0.0.0
