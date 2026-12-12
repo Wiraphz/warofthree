@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s);
 const AUTO=location.hash==='#auto';
 const STATIC_HOST=location.hostname.toLowerCase().endsWith('.github.io')||location.protocol==='file:';
 const ON_PROJECT_PAGES=location.hostname.toLowerCase()==='wiraphz.github.io'&&location.pathname.startsWith('/warofthree/');
-const PAGES_API_ORIGIN='';
+const PAGES_API_ORIGIN='https://d942c1e006e728.app.lhr.life';
 const ONLINE_API=ON_PROJECT_PAGES?PAGES_API_ORIGIN:'';
 const ONLINE=(!STATIC_HOST||Boolean(ONLINE_API))&&new URLSearchParams(location.search).has('online');
 const cardEffects=createCardEffects($('#card-effect-layer'),$('#effect-sound'),$('#seats'));
