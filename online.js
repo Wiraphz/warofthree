@@ -5,7 +5,28 @@ let roomRevision = -1;
 let roomBusy = false;
 let roomDeadline;
 let roomWatch;
-const sessionKey = 'warofthree-room'+(ONLINE_API?'@'+ONLINE_API:'');
+let roomOrigin = '';
+function sessionKey() {
+  return 'warofthree-room'+(roomOrigin?'@'+roomOrigin:'');
+}
+
+async function latestOrigin() {
+  if (!ON_PROJECT_PAGES) return '';
+  const controller = new AbortController();
+  const timer = setTimeout(()=>controller.abort(),6000);
+  try {
+    const response = await fetch('online-server.json?t='+Date.now(),{
+      cache:'no-store',redirect:'error',signal:controller.signal,
+    });
+    if (!response.ok) throw Error();
+    const {origin} = await response.json();
+    const url = new URL(origin);
+    if (url.protocol!=='https:' || url.origin!==origin) throw Error();
+    return origin;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function showLobby() {
   $('#over').style.display = 'none';
@@ -43,7 +64,7 @@ async function roomRequest(path,body,session=roomSession,watch) {
   const controller = watch || new AbortController();
   const timeout = setTimeout(()=>controller.abort(new DOMException('หมดเวลารอเซิร์ฟเวอร์','TimeoutError')),watch?22000:12000);
   try {
-    const response = await fetch(ONLINE_API+'/api/rooms'+path,{
+    const response = await fetch(roomOrigin+'/api/rooms'+path,{
       method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,
       redirect:'error',signal:controller.signal,
     });
@@ -66,12 +87,25 @@ function roomMessage(text) {
 }
 
 async function openRoom(path, body) {
-  if (roomBusy) return;
+  await lobbyReady;
+  if (roomBusy || roomSession) return;
   roomBusy = true;
   try {
-    const {room,...session} = await roomRequest(path,body,null);
+    roomMessage('กำลังเชื่อมต่อ…');
+    if (!roomOrigin) roomOrigin = await latestOrigin();
+    let result;
+    try {
+      result = await roomRequest(path,body,null);
+    } catch (error) {
+      if (error.status || !ON_PROJECT_PAGES) throw error;
+      const updated = await latestOrigin();
+      if (updated===roomOrigin) throw error;
+      roomOrigin = updated;
+      result = await roomRequest(path,body,null);
+    }
+    const {room,...session} = result;
     roomSession = session;
-    sessionStorage.setItem(sessionKey,JSON.stringify(roomSession));
+    try { sessionStorage.setItem(sessionKey(),JSON.stringify(roomSession)); } catch {}
     roomRevision = -1;
     if(room)applyRoom(room,session);
     else await refreshRoom();
@@ -93,7 +127,7 @@ function leaveRoom(notify=true) {
   $('#side').classList.remove('info-open');
   resetCardActions();
   G = undefined;
-  sessionStorage.removeItem(sessionKey);
+  try { sessionStorage.removeItem(sessionKey()); } catch {}
   showLobby();
 }
 
@@ -202,9 +236,16 @@ function sendMatchAction(action) {
   return roomCommand('action',{...action,draft:G.draft});
 }
 
-if (ONLINE) {
+async function startLobby() {
   showLobby();
-  try { roomSession = JSON.parse(sessionStorage.getItem(sessionKey)); } catch {}
+  roomMessage('กำลังตรวจสอบเซิร์ฟเวอร์…');
+  try {
+    roomOrigin = await latestOrigin();
+    try { roomSession = JSON.parse(sessionStorage.getItem(sessionKey())); } catch {}
+    roomMessage('');
+  } catch {
+    roomMessage('โหลดที่อยู่เซิร์ฟเวอร์ไม่ได้ กดสร้างห้องหรือเข้าห้องเพื่อลองอีกครั้ง');
+  }
   setInterval(showClock,250);
   async function pollRoom() {
     const connected=await refreshRoom(true);
@@ -212,3 +253,4 @@ if (ONLINE) {
   }
   pollRoom();
 }
+const lobbyReady = ONLINE ? startLobby() : null;

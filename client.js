@@ -2,9 +2,7 @@ const $=s=>document.querySelector(s);
 const AUTO=location.hash==='#auto';
 const STATIC_HOST=location.hostname.toLowerCase().endsWith('.github.io')||location.protocol==='file:';
 const ON_PROJECT_PAGES=location.hostname.toLowerCase()==='wiraphz.github.io'&&location.pathname.startsWith('/warofthree/');
-const PAGES_API_ORIGIN='https://d942c1e006e728.app.lhr.life';
-const ONLINE_API=ON_PROJECT_PAGES?PAGES_API_ORIGIN:'';
-const ONLINE=(!STATIC_HOST||Boolean(ONLINE_API))&&new URLSearchParams(location.search).has('online');
+const ONLINE=(!STATIC_HOST||ON_PROJECT_PAGES)&&new URLSearchParams(location.search).has('online');
 const cardEffects=createCardEffects($('#card-effect-layer'),$('#effect-sound'),$('#seats'));
 let G;
 let medicineId=null;
@@ -325,10 +323,10 @@ $('#overBox').innerHTML=`<h1>${W}</h1><p>${G.over==='draw'||G.over==='error'?'':
 function setup(){$('#over').style.display='none';$('#setup').style.display='flex';
 $('#setupBox').innerHTML=`<h1>สามก๊ก: ศึกชิงบัลลังก์</h1>
 <button onclick="openOnline()">เล่นออนไลน์</button>
-${ONLINE_API?'<button onclick="showOnlineServerForm()">ใช้เซิร์ฟเวอร์อื่น</button>':''}
+${ON_PROJECT_PAGES?'<button onclick="showOnlineServerForm()">ใช้เซิร์ฟเวอร์อื่น</button>':''}
 <button onclick="showGeneralGallery()">คลังการ์ดขุนพล</button><p>เล่นกับบอท</p>${[4,5,6,7,8,9,10].map(n=>`<button onclick="pickHero(${n})">${n} คน</button>`).join('')}`}
 function openOnline(){
-  if(!STATIC_HOST||ONLINE_API){location.href='?online';return;}
+  if(!STATIC_HOST||ON_PROJECT_PAGES){location.href='?online';return;}
   showOnlineServerForm();
 }
 function showOnlineServerForm(){
