@@ -150,6 +150,7 @@ function createMatchServer({ turnTimeout = inputWindow, pause, counterWindowMs }
       res.end(JSON.stringify(data));
     }
     try {
+      if(req.method==='GET'&&url.pathname==='/healthz'){json(200,{service:'WAROFTHREE'});return;}
       const asset = assets.get(url.pathname);
       if (req.method==='GET' && asset) {
         const [file,type] = asset;
@@ -259,7 +260,7 @@ function createMatchServer({ turnTimeout = inputWindow, pause, counterWindowMs }
 
 if (require.main===module) {
   const host = process.env.WAROFTHREE_HOST || '127.0.0.1';
-  const port = Number(process.env.WAROFTHREE_PORT || 3000);
+  const port = Number(process.env.WAROFTHREE_PORT || process.env.PORT || 3000);
   createMatchServer().listen(port,host,()=>console.log('WAROFTHREE http://'+host+':'+port));
 }
 

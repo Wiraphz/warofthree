@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s);
 const AUTO=location.hash==='#auto';
-const GITHUB_PAGES=location.hostname.toLowerCase().endsWith('.github.io');
-const ONLINE=!GITHUB_PAGES&&new URLSearchParams(location.search).has('online');
+const STATIC_HOST=location.hostname.toLowerCase().endsWith('.github.io')||location.protocol==='file:';
+const ONLINE=!STATIC_HOST&&new URLSearchParams(location.search).has('online');
 const cardEffects=createCardEffects($('#card-effect-layer'),$('#effect-sound'),$('#seats'));
 let G;
 let medicineId=null;
@@ -248,6 +248,14 @@ function renderCounter(){
 function choosingHarvest(){
   return G.harvest?.picker===G.human.id&&G.ui.mode==='choice';
 }
+function toggleGameInfo(open){
+  const container=$('#side');
+  container.classList.toggle('info-open',open);
+  const button=$('#game-info-button');
+  button?.setAttribute('aria-expanded',String(open));
+  if(open)container.querySelector('.mobile-info').focus();
+  else button?.focus();
+}
 function renderHarvest(){
   const panel=$('#harvest-panel'),harvest=G.harvest;
   panel.hidden=!harvest;
@@ -270,12 +278,14 @@ function render(){if(AUTO||!G)return;const u=G.ui,p=G.human;
 const medicineReady=p.alive&&!G.over&&p.hand.some(c=>c.k==='heal')&&G.players.some(canReceiveMedicine);
 if(!medicineReady||!p.hand.some(c=>c.id===medicineId))medicineId=null;
 $('#seats').innerHTML=G.players.map(seatHTML).join('');
-$('#hand').innerHTML=p.hand.map(c=>{let cls='';
+const hand=$('#hand'),handPosition=hand.scrollLeft;
+hand.innerHTML=p.hand.map(c=>{let cls='';
 if(u.mode==='play')cls=u.sel===c?'pick':playable(p,c)?'ok':'dim';
 else if(u.mode==='respond')cls=u.filter(c)?'ok':'dim';else if(u.mode==='select')cls=u.picked.includes(c)?'pick':'';
 if(c.k==='heal'&&medicineReady&&u.mode!=='select')cls=c.id===medicineId?'pick':'ok';
 if(c.id===medicineId)cls='pick';
 return cardHTML(c,cls)}).join('')||'<i style="color:#8a7660">ไม่มีการ์ดในมือ</i>';
+hand.scrollLeft=handPosition;
 let b='';
 if(u.mode==='play'){b=`<span id="msg">${u.sel?'เลือกเป้าหมาย (ที่นั่งเรืองแดง)':'เฟสเล่นของคุณ'}</span>`;
 if(u.sel)b+=`<button onclick="G.ui.sel=null;render()">ยกเลิก</button>`;
@@ -287,7 +297,8 @@ else if(u.mode==='select'){const n=u.picked.length;b=`<span id="msg">${u.text} (
 else b=`<span id="msg" style="color:#c9b08a">${G.over?'จบเกม':p.alive?'รอผู้เล่นอื่น…':'คุณตายแล้ว — กำลังดูต่อ'}</span>`;
 if(medicineId!==null)b+=`<div class="medicine-controls"><span>เลือกผู้รับยาที่กรอบเขียว</span><button onclick="cancelMedicine()">ยกเลิกยา</button></div>`;
 else if(medicineReady)b+=`<button class="medicine-button" onclick="chooseMedicine()">ใช้ยา</button>`;
-$('#bar').innerHTML=b+`<button style="float:right" onclick="$('#rules').style.display='flex'">กติกา</button>`+(ONLINE?`<span id="match-status" role="status"></span>`:'');
+$('#bar').innerHTML=b+`<button style="float:right" onclick="$('#rules').style.display='flex'">กติกา</button>
+<button type="button" class="mobile-info" id="game-info-button" aria-controls="side" aria-expanded="${$('#side').classList.contains('info-open')}" onclick="toggleGameInfo(true)">ข้อมูลเกม</button>`+(ONLINE?`<span id="match-status" role="status"></span>`:'');
 $('#me').innerHTML=`<b>${p.hero.n}</b> <span class="role" style="background:${ROLE[p.role][1]}">${ROLE[p.role][0]}</span><br>${factionHTML(p.hero)}<h2 class="own-skill-heading">สกิลของคุณ</h2>${skillList(p.hero)}<small>สำรับ ${G.deckCount??G.deck.length} · รอบ ${G.round}</small>`;
 renderDiscard();
 renderCounter();
@@ -305,8 +316,33 @@ $('#overBox').innerHTML=`<h1>${W}</h1><p>${G.over==='draw'||G.over==='error'?'':
 // --- setup ---
 function setup(){$('#over').style.display='none';$('#setup').style.display='flex';
 $('#setupBox').innerHTML=`<h1>สามก๊ก: ศึกชิงบัลลังก์</h1>
-${GITHUB_PAGES?'<p class="kd">เวอร์ชันนี้เล่นกับบอทได้ ห้องออนไลน์ใช้เซิร์ฟเวอร์ Node.js</p>':'<button onclick="location.href=\'?online\'">เล่นออนไลน์</button>'}
-<button onclick="showGeneralGallery()">คลังการ์ดขุนพล</button><p>${GITHUB_PAGES?'เล่นกับบอท':'ทดสอบกับบอท'}</p>${[4,5,6,7,8,9,10].map(n=>`<button onclick="pickHero(${n})">${n} คน</button>`).join('')}`}
+<button onclick="openOnline()">เล่นออนไลน์</button>
+<button onclick="showGeneralGallery()">คลังการ์ดขุนพล</button><p>เล่นกับบอท</p>${[4,5,6,7,8,9,10].map(n=>`<button onclick="pickHero(${n})">${n} คน</button>`).join('')}`}
+function openOnline(){
+  if(!STATIC_HOST){location.href='?online';return;}
+  $('#setupBox').innerHTML=`<h1>เล่นออนไลน์</h1>
+    <form id="hosted-server-form">
+      <label>ลิงก์เซิร์ฟเวอร์เกม <input id="hosted-server" type="url" placeholder="https://" required></label>
+      <button>ไปที่ห้องออนไลน์</button>
+    </form>
+    <p id="hosted-error" role="status"></p><button onclick="setup()">กลับ</button>`;
+  const field=$('#hosted-server');
+  try {field.value=localStorage.getItem('warofthree-online-server')||'';} catch {}
+  $('#hosted-server-form').onsubmit=event=>{
+    event.preventDefault();
+    let destination;
+    try {
+      destination=new URL(field.value);
+      if(destination.protocol!=='https:'||destination.username||destination.password||destination.origin===location.origin)throw Error();
+    } catch {
+      $('#hosted-error').textContent='ใส่ลิงก์ HTTPS ของเซิร์ฟเวอร์ WAROFTHREE';
+      return;
+    }
+    try {localStorage.setItem('warofthree-online-server',destination.origin);} catch {}
+    destination.searchParams.set('online','');
+    location.href=destination.href;
+  };
+}
 function heroOptionHTML(hero,action,selected=null){
   const selection=selected===null?'':` aria-pressed="${selected}"`;
   return `<button type="button" class="hero"${selection} onclick="${action}">
@@ -324,6 +360,7 @@ function pickHero(n){
 }
 function start(n,heroId){
   medicineId=null;
+  $('#side').classList.remove('info-open');
   resetCardActions();
   $('#setup').style.display='none';
   return game.start(n,[{name:'คุณ',heroId}]);
@@ -337,5 +374,8 @@ async function selfTest(games=50){
   }
   return counts;
 }
-if(!AUTO&&!ONLINE)setup();
+if(!AUTO&&!ONLINE){
+  setup();
+  if(STATIC_HOST&&new URLSearchParams(location.search).has('online'))openOnline();
+}
 if(!AUTO)setInterval(showCounterClock,200);

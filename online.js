@@ -77,6 +77,7 @@ function leaveRoom(notify=true) {
   roomRevision = -1;
   roomDeadline = undefined;
   medicineId = null;
+  $('#side').classList.remove('info-open');
   resetCardActions();
   G = undefined;
   sessionStorage.removeItem(sessionKey);
@@ -120,6 +121,7 @@ function applyRoom(room,session) {
     if(G){
       resetCardActions();
       medicineId=null;
+      $('#side').classList.remove('info-open');
       roomDeadline=undefined;
       G=undefined;
     }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>สามก๊ก: ศึกชิงบัลลังก์</title>
 <meta name="claude:search" content="เกมการ์ดสามก๊กแบบบทบาทลับ 4-10 คน เล่นกับบอทบนเว็บ ผู้เล่นเป็นจักรพรรดิ ขุนนางภักดี กบฏ หรือไส้ศึก ใช้การ์ดฟัน ปัด ยา กลยุทธ์ และยุทธภัณฑ์ Three Kingdoms hidden-role card game.">
 <style>
@@ -113,7 +113,54 @@ button.seat-card:hover,button.seat-card:focus-visible{outline:2px solid #ffd54f;
 .faction[data-faction="วุย"]{color:#90c2ff}.faction[data-faction="จ๊ก"]{color:#a1dba6}
 .faction[data-faction="ง่อ"]{color:#ffaaa2}.faction[data-faction="อิสระ"]{color:#d0c6dc}
 .hero:hover{background:#5a1f16}h1{margin:0 0 10px;color:#ffd54f}
-@media(max-width:800px){#app{grid-template-columns:1fr;grid-template-rows:minmax(220px,1fr) auto;height:100dvh}#side{max-height:46dvh;overflow:auto}#log{max-height:22vh}}
+.mobile-info{display:none}
+#hosted-server-form{display:grid;gap:8px}
+#hosted-server-form input{display:block;width:100%;margin-top:4px;padding:8px;font:inherit}
+@media(max-width:800px){
+  html,body{width:100%;overflow:hidden}
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100dvh;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  #main{min-width:0;min-height:0}
+  #board{grid-template-columns:minmax(0,1fr) clamp(65px,19vw,86px);min-height:68px}
+  #seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(102px,100%),1fr));align-items:start;align-content:start;gap:5px;padding:5px;min-width:0;overscroll-behavior:contain}
+  .seat{width:auto;min-width:0;padding:4px;font-size:11px;overflow-wrap:anywhere}
+  .hn{font-size:13px}.role{font-size:10px;padding-inline:4px}
+  .hero-info{min-height:32px;margin:0;font-size:10px;padding-inline:3px;white-space:nowrap}
+  .seat .hero-portrait{height:43px}.seat-card{width:28px;height:38px}
+  #discard-pile{margin:5px 5px 0 0;padding:4px}
+  .discard-heading h2,#discard-latest{font-size:11px}
+  #discard-latest img{height:clamp(40px,10dvh,76px)}
+  #bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 6px;max-height:24dvh;overflow:auto;flex:none}
+  #bar button{margin:0;min-height:36px;padding:4px 8px;font-size:13px}
+  #msg{margin:0;font-size:13px;overflow-wrap:anywhere}
+  #bar .mobile-info,#side .mobile-info{display:inline-flex;align-items:center}
+  #hand{min-height:0;flex:none;padding:6px 5px 5px;gap:5px;overscroll-behavior-x:contain}
+  #hand .card{flex-basis:clamp(66px,21vw,88px);height:clamp(72px,16dvh,125px)}
+  .cn{font-size:11px}.card.pick{transform:translateY(-3px)}
+  #side{display:none;position:fixed;z-index:6;inset:auto 0 0;max-height:78dvh;overflow:auto;border:1px solid #a4814c;border-radius:12px 12px 0 0;padding:8px 8px max(8px,env(safe-area-inset-bottom));box-shadow:0 -8px 24px #0009}
+  #side.info-open{display:flex}
+  #side .mobile-info{align-self:flex-end;min-height:36px}
+  #log{max-height:29dvh}
+  .counter-panel,.harvest-panel,#card-actions{margin:3px 5px 0;flex:none}
+  .counter-panel{padding:3px 6px;font-size:12px}
+  .counter-panel img,.card-action img{height:32px}
+  .harvest-card img{height:45px}
+  #setup,#over,#rules{padding:8px}
+  .box{padding:12px;max-width:100%;min-width:0;max-height:calc(100dvh - 24px);overflow-wrap:anywhere}
+  #setupBox:has(.pick3){width:min(640px,100%)}
+  .pick3{grid-template-columns:1fr;gap:5px}
+  .hero{display:grid;grid-template-columns:58px minmax(0,1fr);gap:2px 8px;padding:6px;width:100%}
+  .hero .hero-portrait{grid-row:1 / span 3;height:78px;margin:0}
+  .hero .skill{margin:0;font-size:12px}
+  #setupBox input:not([type=checkbox]),#setupBox select{max-width:100%;font-size:16px}
+}
+@media(max-width:800px) and (max-height:480px){
+  #board{min-height:48px}
+  #card-actions .card-action:nth-child(2){display:none}
+  .counter-panel img,.card-action img{height:25px}
+  .harvest-card img{height:28px}
+  #bar{max-height:22dvh}
+}
 </style></head><body>
 <div id="app"><div id="main"><section id="counter-panel" class="counter-panel" aria-label="ผลการ์ดอุบาย" hidden></section><div id="card-actions" role="log" aria-label="แอ็กชันการ์ดล่าสุด" hidden></div>
 <section id="harvest-panel" class="harvest-panel" aria-labelledby="harvest-title" hidden><div class="harvest-heading"><strong id="harvest-title">เก็บเกี่ยวยุ้งฉาง</strong><span id="harvest-turn" role="status"></span></div><div id="harvest-cards"></div></section>
@@ -122,7 +169,7 @@ button.seat-card:hover,button.seat-card:focus-visible{outline:2px solid #ffd54f;
 <div class="discard-heading"><h2 id="discard-title">กองทิ้ง</h2><span id="discard-count" class="kd">0 ใบ</span></div>
 <div id="discard-latest" aria-live="polite"></div>
 </section></div><div id="bar"></div><div id="hand"></div></div>
-<div id="side"><div id="me"></div><button type="button" id="effect-sound" aria-pressed="true">เสียงเอฟเฟกต์ เปิด</button><details id="log-panel" ontoggle="if(this.open){const log=document.querySelector('#log');log.scrollTop=log.scrollHeight}">
+<div id="side"><button type="button" class="mobile-info" onclick="toggleGameInfo(false)">ปิดข้อมูลเกม</button><div id="me"></div><button type="button" id="effect-sound" aria-pressed="true">เสียงเอฟเฟกต์ เปิด</button><details id="log-panel" ontoggle="if(this.open){const log=document.querySelector('#log');log.scrollTop=log.scrollHeight}">
 <summary>บันทึกเกม</summary><div id="log"></div></details></div></div>
 <canvas id="card-effect-layer" aria-hidden="true"></canvas>
 <div id="setup"><div class="box" id="setupBox"></div></div>
