@@ -2,6 +2,8 @@ const $=s=>document.querySelector(s);
 const AUTO=location.hash==='#auto';
 const STATIC_HOST=location.hostname.toLowerCase().endsWith('.github.io')||location.protocol==='file:';
 const ONLINE=!STATIC_HOST&&new URLSearchParams(location.search).has('online');
+const PAGES_ONLINE_URL='https://7226983516dc49.app.lhr.life/?online';
+const ON_PROJECT_PAGES=location.hostname.toLowerCase()==='wiraphz.github.io'&&location.pathname.startsWith('/warofthree/');
 const cardEffects=createCardEffects($('#card-effect-layer'),$('#effect-sound'),$('#seats'));
 let G;
 let medicineId=null;
@@ -317,9 +319,14 @@ $('#overBox').innerHTML=`<h1>${W}</h1><p>${G.over==='draw'||G.over==='error'?'':
 function setup(){$('#over').style.display='none';$('#setup').style.display='flex';
 $('#setupBox').innerHTML=`<h1>สามก๊ก: ศึกชิงบัลลังก์</h1>
 <button onclick="openOnline()">เล่นออนไลน์</button>
+${ON_PROJECT_PAGES?'<button onclick="showOnlineServerForm()">ใช้เซิร์ฟเวอร์อื่น</button>':''}
 <button onclick="showGeneralGallery()">คลังการ์ดขุนพล</button><p>เล่นกับบอท</p>${[4,5,6,7,8,9,10].map(n=>`<button onclick="pickHero(${n})">${n} คน</button>`).join('')}`}
 function openOnline(){
   if(!STATIC_HOST){location.href='?online';return;}
+  if(ON_PROJECT_PAGES){location.href=PAGES_ONLINE_URL;return;}
+  showOnlineServerForm();
+}
+function showOnlineServerForm(){
   $('#setupBox').innerHTML=`<h1>เล่นออนไลน์</h1>
     <form id="hosted-server-form">
       <label>ลิงก์เซิร์ฟเวอร์เกม <input id="hosted-server" type="url" placeholder="https://" required></label>
