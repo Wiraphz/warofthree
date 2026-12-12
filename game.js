@@ -36,15 +36,15 @@ hminus:{n:'ม้าบุก',c:'骑',t:'hoff',d:'คุณมองคนอ�
 };
 const DECK={slash:30,dodge:15,heal:8,steal:5,raze:6,draw2:4,arrows:1,horde:3,duel:3,nullify:4,feast:1,harvest:2,borrow:2,jail:3,bolt:2,xbow:2,blade:1,spear:1,halberd:1,bow:1,twin:1,frost:1,dragon:1,axe:1,trident:1,scale:2,shield:1,hplus:1,hminus:1};
 const CARD_IMAGES={
-slash:'ตี.jpg',dodge:'Doge.jpg',heal:'ยา.jpg',steal:'ขโมย.jpg',
-raze:'Burning Bridges.jpg',draw2:'จั่ว2.jpg',arrows:'ตีหมู่ทิ้งdoge.jpg',
-horde:'ตีหมู่ทิ้งโจมตี.jpg',duel:'Duel.jpg',nullify:'ล้าง.jpg',
-feast:'ฮีลทั้งวง.jpg',harvest:'เก็บเกี่ยวยุ้งฉาง.jpg',borrow:'ยืมมือตี.jpg',
-jail:'ใบ้.jpg',bolt:'Lightning.jpg',xbow:'Zhuge Crossbow.jpg',
-blade:'เจาะเกราะ.jpg',spear:'Serpent Spear.jpg',halberd:'Sky Piercing Halberd.jpg',
-bow:'Kirin Bow.jpg',twin:'YinYangSword.jpg',frost:'FrostSword.jpg',
-dragon:'Green Dragon Blade.jpg',axe:'Rock Cleaving Axe.jpg',trident:'Two-bladed Trident.jpg',
-scale:'Eight Trigrams Formation.jpg',shield:'NioShield.jpg',hplus:'ม้าหนี.jpg',hminus:'ม้าบุก.jpg',
+slash:'ตี.webp',dodge:'Doge.webp',heal:'ยา.webp',steal:'ขโมย.webp',
+raze:'Burning Bridges.webp',draw2:'จั่ว2.webp',arrows:'ตีหมู่ทิ้งdoge.webp',
+horde:'ตีหมู่ทิ้งโจมตี.webp',duel:'Duel.webp',nullify:'ล้าง.webp',
+feast:'ฮีลทั้งวง.webp',harvest:'เก็บเกี่ยวยุ้งฉาง.webp',borrow:'ยืมมือตี.webp',
+jail:'ใบ้.webp',bolt:'Lightning.webp',xbow:'Zhuge Crossbow.webp',
+blade:'เจาะเกราะ.webp',spear:'Serpent Spear.webp',halberd:'Sky Piercing Halberd.webp',
+bow:'Kirin Bow.webp',twin:'YinYangSword.webp',frost:'FrostSword.webp',
+dragon:'Green Dragon Blade.webp',axe:'Rock Cleaving Axe.webp',trident:'Two-bladed Trident.webp',
+scale:'Eight Trigrams Formation.webp',shield:'NioShield.webp',hplus:'ม้าหนี.webp',hminus:'ม้าบุก.webp',
 };
 const cardName=c=>D[c.k].n;
 const HEROES=[

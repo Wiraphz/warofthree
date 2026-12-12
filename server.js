@@ -4,6 +4,7 @@ const http = require('node:http');
 const { randomInt, randomBytes } = require('node:crypto');
 const { readFile } = require('node:fs/promises');
 const { join } = require('node:path');
+const { gzip } = require('node:zlib');
 const { createGame, HEROES, CARD_IMAGES } = require('./game');
 const { GENERAL_CARDS } = require('./generals');
 
@@ -11,9 +12,13 @@ const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
   ...['generals.js','game.js','card-effects.js','client.js','general-gallery.js','online.js'].map(file => ['/'+file,[file,'text/javascript; charset=utf-8']]),
-  ...Object.values(CARD_IMAGES).map(file => ['/images/cards/'+encodeURIComponent(file),[join('images','cards',file),'image/jpeg']]),
-  ...GENERAL_CARDS.map(card=>['/images/generals/'+encodeURIComponent(card.file),[join('images','generals',card.file),'image/jpeg']]),
+  ...['','thumbs/'].flatMap(prefix=>[
+    ...Object.values(CARD_IMAGES).map(file=>[prefix+'cards/',file]),
+    ...GENERAL_CARDS.map(card=>[prefix+'generals/',card.file]),
+  ].map(([directory,file])=>['/images/'+directory+encodeURIComponent(file),[join('images',directory,file),'image/webp']])),
 ]);
+const pagesOrigin = 'https://wiraphz.github.io';
+const roomRoute = /^\/api\/rooms\/([A-Z0-9]{6})(?:\/(join|leave|hero|start|rematch|action))?$/;
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const roomLifetime = 4 * 60 * 60 * 1000;
 const inputWindow = 60_000;
@@ -95,7 +100,7 @@ function createMatchServer({ turnTimeout = inputWindow, pause, counterWindowMs }
     room.members.push(player);
     updateHeroOffers(room);
     publish(room);
-    return { code:room.code, token:player.token };
+    return { code:room.code, token:player.token, room:roomView(room,player) };
   }
 
   function begin(room) {
@@ -146,16 +151,42 @@ function createMatchServer({ turnTimeout = inputWindow, pause, counterWindowMs }
   const server = http.createServer(async (req,res) => {
     const url = new URL(req.url,'http://localhost');
     function json(status, data) {
-      res.writeHead(status, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
-      res.end(JSON.stringify(data));
+      const body = Buffer.from(JSON.stringify(data));
+      res.statusCode=status;
+      res.setHeader('Content-Type','application/json; charset=utf-8');
+      res.setHeader('Cache-Control','no-store');
+      res.appendHeader('Vary','Accept-Encoding');
+      if(body.length>=1024&&/(?:^|,)\s*gzip\s*(?!;\s*q=0(?:\.0*)?\s*(?:,|$))(?=;|,|$)/i.test(req.headers['accept-encoding']||'')){
+        gzip(body,{level:3},(error,result)=>{
+          if(res.destroyed)return;
+          if(!error)res.setHeader('Content-Encoding','gzip');
+          res.end(error?body:result);
+        });
+        return;
+      }
+      res.end(body);
     }
     try {
+      const route = roomRoute.exec(url.pathname);
+      if(url.pathname==='/api/rooms'||route){
+        res.setHeader('Vary','Origin');
+        if(req.headers.origin===pagesOrigin){
+          res.setHeader('Access-Control-Allow-Origin',pagesOrigin);
+          if(req.method==='OPTIONS'){
+            res.setHeader('Access-Control-Allow-Methods','GET, POST');
+            res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, X-Room-Revision');
+            res.setHeader('Access-Control-Max-Age','600');
+            res.writeHead(204).end();
+            return;
+          }
+        }
+      }
       if(req.method==='GET'&&url.pathname==='/healthz'){json(200,{service:'WAROFTHREE'});return;}
       const asset = assets.get(url.pathname);
       if (req.method==='GET' && asset) {
         const [file,type] = asset;
         const content = await readFile(join(__dirname,file));
-        res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});
+        res.writeHead(200,{'Content-Type':type,'Cache-Control':type==='image/webp'?'public, max-age=86400':'no-cache','X-Content-Type-Options':'nosniff'});
         res.end(content);
         return;
       }
@@ -173,7 +204,6 @@ function createMatchServer({ turnTimeout = inputWindow, pause, counterWindowMs }
         return;
       }
 
-      const route = /^\/api\/rooms\/([A-Z0-9]{6})(?:\/(join|leave|hero|start|rematch|action))?$/.exec(url.pathname);
       const room = route && rooms.get(route[1]);
       if (!room) throw new RequestError(404,'ไม่พบห้อง');
       const command = route[2];
@@ -189,9 +219,14 @@ function createMatchServer({ turnTimeout = inputWindow, pause, counterWindowMs }
       if (!member) throw new RequestError(401,'เซสชันห้องหมดอายุ');
       room.lastSeen = Date.now();
       if (req.method==='GET' && !command) {
-        if(url.searchParams.get('since')===String(room.revision))await waitForUpdate(room,res);
+        const seen=req.headers['x-room-revision'];
+        if((seen??url.searchParams.get('since'))===String(room.revision))await waitForUpdate(room,res);
         if(res.destroyed)return;
         if(member.left||!room.members.includes(member))throw new RequestError(401,'เซสชันห้องหมดอายุ');
+        if(seen===String(room.revision)){
+          res.writeHead(204,{'Cache-Control':'no-store'}).end();
+          return;
+        }
         json(200,roomView(room,member));
         return;
       }

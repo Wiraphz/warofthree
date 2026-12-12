@@ -5,7 +5,7 @@ let roomRevision = -1;
 let roomBusy = false;
 let roomDeadline;
 let roomWatch;
-const sessionKey = 'warofthree-room';
+const sessionKey = 'warofthree-room'+(ONLINE_API?'@'+ONLINE_API:'');
 
 function showLobby() {
   $('#over').style.display = 'none';
@@ -35,18 +35,29 @@ function showLobby() {
   };
 }
 
-async function roomRequest(path,body,session=roomSession,signal) {
+async function roomRequest(path,body,session=roomSession,watch) {
   const headers = {};
   if (session) headers.Authorization = 'Bearer '+session.token;
   if (body) headers['Content-Type'] = 'application/json';
-  const response = await fetch('/api/rooms'+path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,signal});
-  const data = await response.json();
-  if (!response.ok) {
-    const error = new Error(data.error);
-    error.status = response.status;
-    throw error;
+  if (watch) headers['X-Room-Revision'] = String(roomRevision);
+  const controller = watch || new AbortController();
+  const timeout = setTimeout(()=>controller.abort(new DOMException('หมดเวลารอเซิร์ฟเวอร์','TimeoutError')),watch?22000:12000);
+  try {
+    const response = await fetch(ONLINE_API+'/api/rooms'+path,{
+      method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,
+      redirect:'error',signal:controller.signal,
+    });
+    if(response.status===204)return null;
+    const data = await response.json();
+    if (!response.ok) {
+      const error = new Error(data.error);
+      error.status = response.status;
+      throw error;
+    }
+    return data;
+  } finally {
+    clearTimeout(timeout);
   }
-  return data;
 }
 
 function roomMessage(text) {
@@ -58,12 +69,14 @@ async function openRoom(path, body) {
   if (roomBusy) return;
   roomBusy = true;
   try {
-    roomSession = await roomRequest(path,body,null);
+    const {room,...session} = await roomRequest(path,body,null);
+    roomSession = session;
     sessionStorage.setItem(sessionKey,JSON.stringify(roomSession));
     roomRevision = -1;
-    await refreshRoom();
+    if(room)applyRoom(room,session);
+    else await refreshRoom();
   } catch (error) {
-    roomMessage(error.status?error.message:'ต้องเปิดเกมผ่านเซิร์ฟเวอร์เพื่อเล่นออนไลน์');
+    roomMessage(error.status?error.message:'ติดต่อเซิร์ฟเวอร์เกมไม่ได้ ลองอีกครั้ง');
   } finally {
     roomBusy = false;
   }
@@ -158,9 +171,8 @@ async function refreshRoom(watch=false) {
   const controller=watch?new AbortController():null;
   if(controller)roomWatch=controller;
   try {
-    const query=watch?`?since=${roomRevision}`:'';
-    const room = await roomRequest('/'+session.code+query,undefined,session,controller?.signal);
-    applyRoom(room,session);
+    const room = await roomRequest('/'+session.code,undefined,session,controller);
+    if(room)applyRoom(room,session);
     showClock();
     return true;
   } catch (error) {

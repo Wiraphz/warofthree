@@ -1,6 +1,6 @@
 'use strict';
 
-const generalImagePath=card=>'images/generals/'+encodeURIComponent(card.file);
+const generalImagePath=(card,full=false)=>`images/${full?'':'thumbs/'}generals/${encodeURIComponent(card.file)}`;
 function generalArt(hero){
   const art=GENERAL_CARDS[hero.art];
   return art?generalImagePath(art):null;
@@ -13,7 +13,7 @@ function showGeneralCard(index){
   $('#general-card-name').textContent=card.name;
   $('#general-card-version').textContent=`${card.kingdom} · แบบ ${card.variant}`;
   const image=$('#general-card-art');
-  image.src=generalImagePath(card);
+  image.src=generalImagePath(card,true);
   image.alt=card.name;
   const skills=$('#general-card-skills');
   skills.replaceChildren();

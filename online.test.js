@@ -15,14 +15,39 @@ async function fixture(t,options={}) {
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   t.after(()=>new Promise(resolve=>server.close(resolve)));
   const base = 'http://127.0.0.1:'+server.address().port;
-  return async (path,body,session) => {
-    const headers = {};
+  return async (path,body,session,options={}) => {
+    const headers = {...options.headers};
     if (body) headers['Content-Type']='application/json';
     if (session) headers.Authorization='Bearer '+session.token;
-    const response = await fetch(base+'/api/rooms'+path,{headers,method:body?'POST':'GET',body:body?JSON.stringify(body):undefined});
-    return { status:response.status, data:await response.json() };
+    const response = await fetch(base+'/api/rooms'+path,{headers,method:options.method||(body?'POST':'GET'),body:body?JSON.stringify(body):undefined});
+    return { status:response.status, data:response.status===204?null:await response.json(), headers:response.headers };
   };
 }
+
+test('Pages can join and watch rooms through a cached cross-origin preflight',async t=>{
+  const request=await fixture(t);
+  const origin='https://wiraphz.github.io';
+  const headers={Origin:origin};
+  const created=await request('',{name:'Host',capacity:4,bots:true},null,{headers});
+  assert.equal(created.status,201);
+  assert.equal(created.headers.get('access-control-allow-origin'),origin);
+  const host=created.data;
+  const path='/'+host.code;
+  assert.equal(host.room.heroOptions.length,3);
+  const preflight=await request(path,undefined,null,{method:'OPTIONS',headers:{
+    ...headers,'Access-Control-Request-Method':'GET','Access-Control-Request-Headers':'authorization,x-room-revision',
+  }});
+  assert.equal(preflight.status,204);
+  assert.equal(preflight.headers.get('access-control-allow-origin'),origin);
+  assert.match(preflight.headers.get('access-control-allow-headers'),/X-Room-Revision/i);
+  assert.equal(preflight.headers.get('access-control-max-age'),'600');
+  const waiting=request(path,undefined,host,{headers:{...headers,'X-Room-Revision':String(host.room.revision)}});
+  const guest=await request(path+'/join',{name:'Guest'},null,{headers});
+  assert.equal(guest.data.room.heroOptions.length,3);
+  assert.equal((await waiting).data.members.length,2);
+  const otherOrigin=await request(path,undefined,host,{headers:{Origin:'https://unrelated.example'}});
+  assert.equal(otherOrigin.headers.get('access-control-allow-origin'),null);
+});
 
 async function selectFromDraft(request,path,session) {
   const {data:view}=await request(path,undefined,session);

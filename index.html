@@ -169,7 +169,7 @@ button.seat-card:hover,button.seat-card:focus-visible{outline:2px solid #ffd54f;
 <div class="discard-heading"><h2 id="discard-title">กองทิ้ง</h2><span id="discard-count" class="kd">0 ใบ</span></div>
 <div id="discard-latest" aria-live="polite"></div>
 </section></div><div id="bar"></div><div id="hand"></div></div>
-<div id="side"><button type="button" class="mobile-info" onclick="toggleGameInfo(false)">ปิดข้อมูลเกม</button><div id="me"></div><button type="button" id="effect-sound" aria-pressed="true">เสียงเอฟเฟกต์ เปิด</button><details id="log-panel" ontoggle="if(this.open){const log=document.querySelector('#log');log.scrollTop=log.scrollHeight}">
+<div id="side"><button type="button" class="mobile-info" onclick="toggleGameInfo(false)">ปิดข้อมูลเกม</button><div id="me"></div><button type="button" id="effect-sound" aria-pressed="true">เสียงเอฟเฟกต์ เปิด</button><details id="log-panel" ontoggle="renderLog()">
 <summary>บันทึกเกม</summary><div id="log"></div></details></div></div>
 <canvas id="card-effect-layer" aria-hidden="true"></canvas>
 <div id="setup"><div class="box" id="setupBox"></div></div>
@@ -201,10 +201,10 @@ button.seat-card:hover,button.seat-card:focus-visible{outline:2px solid #ffd54f;
 <p id="general-card-version" class="kd"></p>
 <div class="general-card-content"><img id="general-card-art" alt=""><div><h2>คำแปลสกิลจากภาพ</h2><p class="kd">ใช้สำหรับอ่านการ์ดต้นฉบับ สกิลที่ใช้เล่นดูที่หน้าขุนพลใน WAROFTHREE</p><div id="general-card-skills"></div></div></div>
 </dialog>
-<script defer src="generals.js"></script>
-<script defer src="game.js"></script>
+<script defer src="generals.js?v=2"></script>
+<script defer src="game.js?v=2"></script>
 <script defer src="card-effects.js"></script>
-<script defer src="client.js"></script>
-<script defer src="general-gallery.js"></script>
-<script defer src="online.js"></script>
+<script defer src="client.js?v=2"></script>
+<script defer src="general-gallery.js?v=2"></script>
+<script defer src="online.js?v=2"></script>
 </body></html>

@@ -1,9 +1,9 @@
 const $=s=>document.querySelector(s);
 const AUTO=location.hash==='#auto';
 const STATIC_HOST=location.hostname.toLowerCase().endsWith('.github.io')||location.protocol==='file:';
-const ONLINE=!STATIC_HOST&&new URLSearchParams(location.search).has('online');
-const PAGES_ONLINE_URL='https://7226983516dc49.app.lhr.life/?online';
 const ON_PROJECT_PAGES=location.hostname.toLowerCase()==='wiraphz.github.io'&&location.pathname.startsWith('/warofthree/');
+const ONLINE=(!STATIC_HOST||ON_PROJECT_PAGES)&&new URLSearchParams(location.search).has('online');
+const ONLINE_API=ON_PROJECT_PAGES?'https://bedding-harvard-divisions-thou.trycloudflare.com':'';
 const cardEffects=createCardEffects($('#card-effect-layer'),$('#effect-sound'),$('#seats'));
 let G;
 let medicineId=null;
@@ -109,7 +109,7 @@ function showEquipment(slot){
   if(!card)return;
   const type={weapon:'อาวุธ',armor:'เกราะ',hdef:'ม้าป้องกัน',hoff:'ม้าบุก'}[slot];
   const artwork=$('#equipment-art');
-  artwork.src=cardImagePath(card);
+  artwork.src=cardImagePath(card,true);
   artwork.alt=cardName(card);
   $('#equipment-title').textContent=cardName(card);
   $('#equipment-meta').textContent=`${type} · ${card.suit}${NUM(card.num)}`;
@@ -141,7 +141,7 @@ ${healing?`<button type="button" class="heal-seat-button" onclick="event.stopPro
 <div>🂠 ${p.handCount??p.hand.length} ใบ</div>
 ${seatCards(EQ.map(slot=>p.eq[slot]).filter(Boolean),'อุปกรณ์ที่สวมอยู่','equipped',p.human)}
 ${seatCards(p.judge,'อุบายที่ติดตัว','attached')}</div>`}
-const cardImagePath=c=>'images/cards/'+encodeURIComponent(CARD_IMAGES[c.k]);
+const cardImagePath=(card,full=false)=>`images/${full?'':'thumbs/'}cards/${encodeURIComponent(CARD_IMAGES[card.k])}`;
 function cardHTML(c,cls){const d=D[c.k],src=cardImagePath(c);
 const equipped=d.t==='weapon'?G.human.eq.weapon:null;
 const replacement=equipped?` · ใส่แล้วทิ้ง ${cardName(equipped)}`:'';
@@ -276,6 +276,12 @@ function renderHarvest(){
       :`<div class="harvest-card" title="${D[card.k].d}">${contents}</div>`;
   }).join('');
 }
+function renderLog(){
+  if(!G||!$('#log-panel').open)return;
+  const log=$('#log');
+  log.innerHTML=G.log.map(([text,style])=>`<div class="${style}">${text}</div>`).join('');
+  log.scrollTop=log.scrollHeight;
+}
 function render(){if(AUTO||!G)return;const u=G.ui,p=G.human;
 const medicineReady=p.alive&&!G.over&&p.hand.some(c=>c.k==='heal')&&G.players.some(canReceiveMedicine);
 if(!medicineReady||!p.hand.some(c=>c.id===medicineId))medicineId=null;
@@ -306,8 +312,7 @@ renderDiscard();
 renderCounter();
 renderCardActions();
 renderHarvest();
-const L=$('#log');L.innerHTML=G.log.map(([t,c])=>`<div class="${c}">${t}</div>`).join('');
-if($('#log-panel').open)L.scrollTop=L.scrollHeight;
+renderLog();
 if(G.over){const W={emperor:'จักรพรรดิและขุนนางภักดีชนะ!',rebel:'กบฏชนะ!',spy:'ไส้ศึกชนะ!',draw:'เกมเสมอ',error:'ห้องหยุดทำงาน'}[G.over];
 const won=G.over==='emperor'?['emperor','loyal'].includes(p.role):p.role===G.over;
 const replay=ONLINE
@@ -322,8 +327,7 @@ $('#setupBox').innerHTML=`<h1>สามก๊ก: ศึกชิงบัลล
 ${ON_PROJECT_PAGES?'<button onclick="showOnlineServerForm()">ใช้เซิร์ฟเวอร์อื่น</button>':''}
 <button onclick="showGeneralGallery()">คลังการ์ดขุนพล</button><p>เล่นกับบอท</p>${[4,5,6,7,8,9,10].map(n=>`<button onclick="pickHero(${n})">${n} คน</button>`).join('')}`}
 function openOnline(){
-  if(!STATIC_HOST){location.href='?online';return;}
-  if(ON_PROJECT_PAGES){location.href=PAGES_ONLINE_URL;return;}
+  if(!STATIC_HOST||ON_PROJECT_PAGES){location.href='?online';return;}
   showOnlineServerForm();
 }
 function showOnlineServerForm(){
